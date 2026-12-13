@@ -5,8 +5,7 @@ Formulaire d'inscription (GitHub Pages) + page de gestion, branchés sur le proj
 ## Fichiers
 - `index.html` : le formulaire pour les parents (lien à diffuser)
 - `admin.html` : la gestion des inscriptions, protégée par un **code** (bouton « 🔒 Admin » en bas de la page d'accueil)
-- `rib.png` : **à ajouter toi-même**, c'est l'image du RIB affichée à l'étape Paiement
-- `formulaire.js` : **la seule config à modifier** : session, textes, questions
+- `formulaire.js` : version de départ du formulaire + chargement de la version publiée depuis l'admin
 
 ## Mise en ligne
 1. Dans le dépôt `inscription`, dépose `index.html`, `admin.html`, `formulaire.js` et `rib.png` à la racine.
@@ -21,15 +20,14 @@ Formulaire d'inscription (GitHub Pages) + page de gestion, branchés sur le proj
 - Fonction `centre_inscrire(...)` : seul moyen pour les parents d'enregistrer ; vérifie que les 3 documents ont bien été déposés.
 - Bucket privé `centre-documents` : PDF et PNG, 10 Mo max ; les parents peuvent seulement déposer (pas lire, pas lister, pas remplacer).
 
-## Nouvelle session
-Dans `formulaire.js` : change `SESSION`, les textes de `PRESENTATION` et `TEXTE_DECLARATION`. Les anciennes inscriptions restent visibles dans l'admin (filtre par session).
-Pour fermer les inscriptions : `INSCRIPTIONS_OUVERTES = false`.
+## Modifier le formulaire
+Tout se fait dans l'admin, onglet **« ✏️ Modifier le formulaire »** :
+- session, ouverture/fermeture des inscriptions, textes de présentation, téléphone ;
+- étapes : renommer, déplacer, ajouter, supprimer ;
+- questions : texte, type de réponse, obligatoire ou non, choix possibles, condition d'affichage (« seulement si… »), déplacement, suppression ;
+- image du RIB (étape Paiement) : bouton « Ajouter une image ».
 
-## Ajouter une question
-Ajoute une ligne dans `ETAPES`, par exemple :
-```js
-{ id: 'taille_tshirt', label: 'Taille de t-shirt', type: 'radio', options: ['6 ans', '8 ans', '10 ans', '12 ans'], req: true },
-```
-Types : `text`, `tel`, `email`, `date`, `textarea`, `radio`, `checkbox` (+ `autre: true`), `file` (PDF), `consent`, `signature`.
-Question conditionnelle : `si: { champ: 'allergies', egal: 'Oui' }`. Elle n'apparaît, et n'est obligatoire, que dans ce cas.
-L'admin et l'export CSV prennent automatiquement en compte les nouvelles questions.
+Rien n'est visible par les parents avant **« Enregistrer et publier »**. La version publiée est stockée dans Supabase (`centre_config`, clé `formulaire`). `formulaire.js` ne contient plus que la version de départ, utilisée tant que rien n'a été publié.
+
+Les questions « Nom de l'enfant » et « E-mail » sont verrouillées : elles servent à identifier les dossiers.
+Les réponses aux questions supprimées restent visibles dans les anciennes inscriptions (rubrique « Autres réponses »).

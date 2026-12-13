@@ -68,6 +68,49 @@
   .case{display:flex;gap:8px;align-items:center;font-weight:800}
   .case input{width:20px;height:20px;accent-color:var(--menthe)}
   .vide{color:var(--gris);text-align:center;padding:30px}
+  .onglets{display:flex;gap:6px;margin-bottom:14px;background:#fff;padding:5px;border-radius:14px;width:max-content;max-width:100%}
+  .onglet{font:inherit;font-weight:800;border:0;background:none;padding:9px 14px;border-radius:10px;cursor:pointer;color:var(--gris)}
+  .onglet.actif{background:var(--encre);color:#fff}
+  .editeur{max-width:760px;padding-bottom:110px}
+  .ed-bloc h2,.ed-titre{font-size:20px;font-weight:900;margin:0 0 4px}
+  .ed-titre{margin:26px 0 10px}
+  .ed-champ{margin-top:12px}
+  .ed-champ label{margin:0 0 4px}
+  .aide{color:var(--gris);font-size:13px;font-weight:600;margin-top:4px}
+  .ed-case{margin-top:14px;font-weight:800}
+  .ed-etape{margin-top:12px}
+  .ed-etape-tete{display:flex;gap:10px;align-items:center}
+  .ed-num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--soleil-2);color:#9a6200;font-weight:900;display:grid;place-items:center}
+  .ed-etape-titre{font-weight:900;font-size:17px;border-color:transparent;background:var(--fond)}
+  .ed-actions{display:flex;gap:4px;flex:none}
+  .mini{font:inherit;font-weight:800;border:2px solid var(--ligne);background:#fff;border-radius:10px;min-width:38px;height:38px;cursor:pointer;color:var(--encre)}
+  .mini:disabled{opacity:.35;cursor:default}
+  .mini.danger{color:var(--erreur)}
+  .ed-questions{display:grid;gap:8px;margin-top:12px}
+  .ed-q{border:2px solid var(--ligne);border-radius:12px;background:#fff;overflow:hidden}
+  .ed-q.ouvert{border-color:var(--soleil)}
+  .ed-q-tete{all:unset;box-sizing:border-box;width:100%;display:flex;gap:10px;align-items:center;padding:11px 12px;cursor:pointer;flex-wrap:wrap}
+  .ed-q-label{flex:1 1 220px;font-weight:700;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .ed-badges{display:flex;gap:4px;flex-wrap:wrap}
+  .ed-chevron{color:var(--gris);font-weight:900}
+  .b-type{background:#e3ecf7;color:var(--encre)}
+  .b-req{background:#fde8e1;color:#b5462c}
+  .b-fac{background:#eee;color:#666}
+  .ed-q-corps{padding:4px 12px 14px;border-top:1px dashed var(--ligne);background:#fffdf8}
+  .ed-ligne{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .ed-ligne>.ed-champ{flex:1 1 200px}
+  .ed-ligne select{width:auto;flex:1 1 180px;min-width:0;max-width:100%}
+  .ed-q-corps select{max-width:100%;text-overflow:ellipsis}
+  .ed-bas{margin-top:14px}
+  .ed-cond select:first-child{flex-basis:100%}
+  .ed-image{display:block;max-width:100%;max-height:220px;border:1px solid var(--ligne);border-radius:10px;margin:6px 0}
+  .ed-ajout{margin-top:10px;width:100%}
+  .ed-large{width:100%;margin-top:12px}
+  .ed-barre{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--ligne);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  .ed-barre .dedans{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .ed-etat{flex:1 1 160px;font-weight:800;color:var(--menthe);font-size:14px}
+  @media (max-width:600px){.ed-etat{flex-basis:100%;text-align:center}.ed-barre .btn{flex:1}}
+  .ed-etat.modifie{color:#b5462c}
 </style>
 </head>
 <body>
@@ -143,6 +186,8 @@
 
   async function demarrer() {
     if (!code) return ecranConnexion();
+    await chargerFormulaire();
+    filtres.session = SESSION;
     document.getElementById('qui').replaceChildren(
       el('button', { onclick: changerCode }, 'Changer le code'),
       el('button', { onclick: () => deconnecter() }, 'Déconnexion'));
@@ -166,7 +211,7 @@
     catch (e) { if (code) app.replaceChildren(el('p', { class: 'msg' }, e.message)); return; }
     lignes = data;
     if (choisi) choisi = lignes.find(l => l.id === choisi.id) || null;
-    rendre();
+    if (onglet === 'formulaire') ouvrirEditeur(); else rendre();
   }
 
   // ---------- Liste ----------
@@ -196,6 +241,7 @@
     majListe();
     const stat = (n, t) => el('div', { class: 'stat' }, el('b', {}, n), el('span', {}, t));
     app.replaceChildren(
+      onglets(),
       el('div', { class: 'stats' },
         stat(dansSession.length, 'Inscriptions'),
         stat(dansSession.filter(l => l.statut === 'valide').length, 'Validées'),
@@ -231,12 +277,18 @@
     });
     const docs = el('div', { class: 'docs' });
     const sigImg = el('img', { class: 'sig', alt: 'Signature' });
+    const estSig = cle => cle === 'signature' || CHAMPS.find(x => x.id === cle)?.type === 'signature';
     for (const [cle, chemin] of Object.entries(l.fichiers || {})) {
-      if (cle === 'signature') continue;
+      if (estSig(cle)) continue;
       const c = CHAMPS.find(x => x.id === cle);
       docs.append(el('button', { class: 'btn sec', onclick: () => ouvrir(chemin) }, '📄 ' + (c ? c.label.replace(/\s*\(PDF\)/, '') : cle)));
     }
-    if (l.fichiers?.signature) api('lien', { chemin: l.fichiers.signature }).then(j => { sigImg.src = j.url; }).catch(() => {});
+    const cleSig = Object.keys(l.fichiers || {}).find(estSig);
+    if (cleSig) api('lien', { chemin: l.fichiers[cleSig] }).then(j => { sigImg.src = j.url; }).catch(() => {});
+    // Réponses à des questions qui ont été supprimées du formulaire depuis
+    const connus = new Set(CHAMPS.flatMap(c => [c.id, c.id + '_autre']));
+    const autres = Object.entries(d).filter(([k, v]) => !connus.has(k) && !['declaration_texte', 'envoye_le'].includes(k) && v !== '' && v != null);
+    if (autres.length) sections.push([el('h3', {}, 'Autres réponses'), el('dl', {}, autres.flatMap(([k, v]) => [el('dt', {}, k.replace(/_[a-z0-9]{4}$/, '').replace(/_/g, ' ')), el('dd', {}, texte(v))]))]);
 
     const statut = el('select', {}, Object.entries(STATUTS).map(([v, [t]]) => el('option', { value: v, selected: v === l.statut }, t)));
     const paye = el('input', { type: 'checkbox', checked: l.paye });
@@ -291,6 +343,259 @@
     const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })),
       download: `inscriptions-${(filtres.session || 'toutes').replace(/\s+/g, '-')}.csv` });
     document.body.append(a); a.click(); a.remove();
+  }
+
+  // =====================================================================
+  //  ÉDITEUR DU FORMULAIRE
+  // =====================================================================
+  let onglet = 'inscriptions', brouillon = null, modifie = false;
+  const ouverts = new Set();
+  const TYPES_LIB = { text: 'Texte court', textarea: 'Texte long', tel: 'Téléphone', email: 'E-mail', date: 'Date',
+    radio: 'Choix unique', checkbox: 'Cases à cocher', file: 'Document PDF', signature: 'Signature',
+    consent: "Case d'accord", info: 'Texte / image (sans réponse)' };
+  const VERROUILLES = { enfant_nom: 'text', email: 'email' };
+
+  function onglets() {
+    const b = (id, t) => el('button', { class: 'onglet' + (onglet === id ? ' actif' : ''), type: 'button', onclick: () => {
+      onglet = id; choisi = null;
+      if (id === 'formulaire') ouvrirEditeur(); else rendre();
+      window.scrollTo(0, 0);
+    } }, t);
+    return el('div', { class: 'onglets' }, b('inscriptions', '📋 Inscriptions'), b('formulaire', '✏️ Modifier le formulaire'));
+  }
+
+  function ouvrirEditeur() {
+    if (!brouillon) brouillon = JSON.parse(JSON.stringify(FORMULAIRE));
+    editeur();
+  }
+  function marquer() { modifie = true; majBarre(); }
+  window.addEventListener('beforeunload', e => { if (modifie) { e.preventDefault(); e.returnValue = ''; } });
+
+  const listeVersTexte = l => (l || []).map(([i, t]) => (i ? i + ' ' : '') + t).join('\n');
+  const texteVersListe = s => s.split('\n').map(x => x.trim()).filter(Boolean).map(x => {
+    const m = x.match(/^(\S+)\s+(.*)$/);
+    return m && !/[\p{L}\p{N}]/u.test(m[1]) ? [m[1], m[2]] : ['', x];
+  });
+
+  function champEd(label, get, set, opts = {}) {
+    const inp = opts.multi ? el('textarea', { rows: opts.rows || 3 }) : el('input', { type: 'text' });
+    inp.value = get() ?? '';
+    inp.addEventListener('input', () => { set(inp.value); marquer(); if (opts.apres) opts.apres(); });
+    return el('div', { class: 'ed-champ' }, el('label', {}, label), inp, opts.aide ? el('div', { class: 'aide' }, opts.aide) : null);
+  }
+  function caseEd(label, get, set, opts = {}) {
+    const c = el('input', { type: 'checkbox', checked: !!get(), disabled: !!opts.disabled });
+    c.addEventListener('change', () => { set(c.checked); marquer(); if (opts.rerendre) editeur(); });
+    return el('label', { class: 'case ed-case' }, c, label);
+  }
+
+  function tousLesChamps() { return brouillon.etapes.flatMap(e => e.champs); }
+  function nouvelId(base) {
+    const slug = (base || 'question').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) || 'question';
+    const pris = new Set(tousLesChamps().map(c => c.id));
+    let id; do { id = slug + '_' + Math.random().toString(36).slice(2, 6); } while (pris.has(id));
+    return id;
+  }
+
+  function editeur() {
+    if (onglet !== 'formulaire') return;
+    const f = brouillon, p = f.presentation;
+    p.infos ||= []; p.programme ||= []; p.avertissements ||= [];
+    const general = el('section', { class: 'carte ed-bloc' },
+      el('h2', {}, 'Général'),
+      champEd('Nom de la session', () => f.session, v => f.session = v.trim(),
+        { aide: "Les inscriptions sont rangées par session. Pour une nouvelle période, change ce nom (ex. « Février 2027 ») : les anciennes inscriptions restent consultables." }),
+      caseEd('Inscriptions ouvertes', () => f.ouvert !== false, v => f.ouvert = v),
+      champEd('Titre', () => p.titre, v => p.titre = v),
+      champEd('Sous-titre', () => p.sousTitre, v => p.sousTitre = v),
+      champEd('Infos pratiques (une par ligne, emoji au début)', () => listeVersTexte(p.infos), v => p.infos = texteVersListe(v), { multi: true, rows: 6 }),
+      champEd('Au programme (une activité par ligne, emoji au début)', () => listeVersTexte(p.programme), v => p.programme = texteVersListe(v), { multi: true, rows: 5 }),
+      champEd('Texte de présentation', () => p.texte, v => p.texte = v, { multi: true, rows: 4 }),
+      champEd('Avertissements (un par ligne)', () => p.avertissements.join('\n'),
+        v => p.avertissements = v.split('\n').map(s => s.trim()).filter(Boolean), { multi: true, rows: 3 }),
+      champEd('Téléphone de contact', () => p.telephone, v => p.telephone = v));
+
+    app.replaceChildren(onglets(), el('div', { class: 'editeur' },
+      general,
+      el('h2', { class: 'ed-titre' }, 'Étapes et questions'),
+      el('p', { class: 'aide', style: 'margin-top:-6px' }, 'Touche une question pour la modifier. Les changements sont visibles par les parents seulement après « Enregistrer et publier ».'),
+      ...f.etapes.map(carteEtape),
+      el('button', { class: 'btn sec ed-large', type: 'button', onclick: () => {
+        f.etapes.push({ titre: 'Nouvelle étape', champs: [] }); marquer(); editeur(); } }, '+ Ajouter une étape')),
+      barreEnregistrer());
+    majBarre();
+  }
+
+  function deplacer(tab, i, d) { const j = i + d; if (j < 0 || j >= tab.length) return; [tab[i], tab[j]] = [tab[j], tab[i]]; marquer(); editeur(); }
+
+  function carteEtape(e, ie) {
+    const f = brouillon;
+    const titre = el('input', { type: 'text', class: 'ed-etape-titre', 'aria-label': "Titre de l'étape" });
+    titre.value = e.titre;
+    titre.addEventListener('input', () => { e.titre = titre.value; marquer(); });
+    const aVerrou = e.champs.some(c => VERROUILLES[c.id]);
+    return el('section', { class: 'carte ed-etape' },
+      el('div', { class: 'ed-etape-tete' },
+        el('span', { class: 'ed-num' }, String(ie + 1)), titre,
+        el('div', { class: 'ed-actions' },
+          el('button', { class: 'mini', type: 'button', title: 'Monter', disabled: ie === 0, onclick: () => deplacer(f.etapes, ie, -1) }, '↑'),
+          el('button', { class: 'mini', type: 'button', title: 'Descendre', disabled: ie === f.etapes.length - 1, onclick: () => deplacer(f.etapes, ie, 1) }, '↓'),
+          el('button', { class: 'mini danger', type: 'button', title: aVerrou ? "Cette étape contient une question obligatoire pour le système" : "Supprimer l'étape", disabled: aVerrou || f.etapes.length === 1,
+            onclick: () => {
+              if (e.champs.length && !confirm(`Supprimer l'étape « ${e.titre} » et ses ${e.champs.length} question(s) ?`)) return;
+              e.champs.forEach(c => nettoyerConditions(c.id));
+              f.etapes.splice(ie, 1); marquer(); editeur();
+            } }, '🗑'))),
+      el('div', { class: 'ed-questions' }, e.champs.map((c, ic) => carteQuestion(c, e, ic, ie))),
+      el('button', { class: 'btn sec ed-ajout', type: 'button', onclick: () => {
+        const c = { id: nouvelId('question'), label: 'Nouvelle question', type: 'text', req: true };
+        e.champs.push(c); ouverts.add(c.id); marquer(); editeur();
+        requestAnimationFrame(() => document.querySelector(`[data-q="${c.id}"] textarea`)?.select());
+      } }, '+ Ajouter une question'));
+  }
+
+  function nettoyerConditions(id) { tousLesChamps().forEach(c => { if (c.si && c.si.champ === id) delete c.si; }); }
+
+  function carteQuestion(c, e, ic, ie) {
+    const ouvert = ouverts.has(c.id), verrou = VERROUILLES[c.id];
+    const resume = c.type === 'info' ? (c.texte || 'Texte / image') : (c.label || 'Sans titre');
+    const badges = [el('span', { class: 'badge b-type' }, TYPES_LIB[c.type] || c.type)];
+    if (c.type !== 'info') badges.push(c.req || c.si ? el('span', { class: 'badge b-req' }, c.si ? 'Si « ' + c.si.egal + ' »' : 'Obligatoire') : el('span', { class: 'badge b-fac' }, 'Facultative'));
+    if (verrou) badges.push(el('span', { class: 'badge b-type', title: 'Indispensable au fonctionnement' }, '🔒'));
+    const tete = el('button', { class: 'ed-q-tete', type: 'button', onclick: () => { ouvert ? ouverts.delete(c.id) : ouverts.add(c.id); editeur(); } },
+      el('span', { class: 'ed-q-label' }, resume), el('span', { class: 'ed-badges' }, badges), el('span', { class: 'ed-chevron' }, ouvert ? '▴' : '▾'));
+    const bloc = el('div', { class: 'ed-q' + (ouvert ? ' ouvert' : ''), 'data-q': c.id }, tete);
+    if (!ouvert) return bloc;
+
+    const corps = el('div', { class: 'ed-q-corps' });
+    if (c.type !== 'info') corps.append(champEd(c.type === 'consent' ? "Texte de la case d'accord" : 'Question', () => c.label, v => c.label = v, { multi: true, rows: c.type === 'consent' ? 5 : 2 }));
+
+    const typeSel = el('select', { disabled: !!verrou }, Object.entries(TYPES_LIB).map(([v, t]) => el('option', { value: v, selected: v === c.type }, t)));
+    typeSel.addEventListener('change', () => {
+      c.type = typeSel.value;
+      if (['radio', 'checkbox'].includes(c.type) && !(c.options || []).length) c.options = ['Oui', 'Non'];
+      if (c.type === 'info') { c.texte ||= c.label || ''; delete c.req; }
+      marquer(); editeur();
+    });
+    corps.append(el('div', { class: 'ed-ligne' },
+      el('div', { class: 'ed-champ' }, el('label', {}, 'Type de réponse'), typeSel),
+      c.type !== 'info' ? caseEd(c.si ? 'Obligatoire (quand elle est affichée)' : 'Obligatoire', () => c.req || !!c.si, v => c.req = v,
+        { disabled: !!verrou || !!c.si, rerendre: true }) : null));
+
+    if (['radio', 'checkbox'].includes(c.type)) {
+      corps.append(champEd('Choix possibles (un par ligne)', () => (c.options || []).join('\n'),
+        v => c.options = v.split('\n').map(s => s.trim()).filter(Boolean), { multi: true, rows: Math.max(3, (c.options || []).length + 1) }));
+      if (c.type === 'checkbox') corps.append(caseEd('Ajouter un choix « Autre » avec précision', () => c.autre, v => c.autre = v));
+    }
+    if (c.type === 'file') corps.append(el('p', { class: 'aide' }, 'Le parent devra envoyer un PDF de 10 Mo maximum.'));
+    if (c.type === 'info') {
+      corps.append(champEd('Texte affiché', () => c.texte, v => c.texte = v, { multi: true, rows: 4 }));
+      const apercu = c.image ? el('img', { class: 'ed-image', src: c.image, alt: '', onerror: ev => ev.target.replaceWith(el('p', { class: 'aide' }, "⚠️ L'image actuelle est introuvable. Ajoute-en une.")) }) : null;
+      const fichier = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', style: 'display:none' });
+      const etat = el('span', { class: 'aide' });
+      fichier.addEventListener('change', async () => {
+        const img = fichier.files[0]; if (!img) return;
+        if (img.size > 5 * 1024 * 1024) return alert('Image trop lourde (5 Mo maximum).');
+        etat.textContent = 'Envoi de l’image…';
+        try {
+          const base64 = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(img); });
+          const { url } = await api('image', { type: img.type, base64 });
+          c.image = url; marquer(); editeur();
+        } catch (err) { etat.textContent = err.message; }
+      });
+      corps.append(el('div', { class: 'ed-champ' }, el('label', {}, 'Image (ex. RIB)'), apercu,
+        el('div', { class: 'ed-ligne' },
+          el('button', { class: 'btn sec', type: 'button', onclick: () => fichier.click() }, c.image ? "🖼 Changer l'image" : '🖼 Ajouter une image'),
+          c.image ? el('button', { class: 'btn sec', type: 'button', onclick: () => { delete c.image; marquer(); editeur(); } }, "Retirer l'image") : null,
+          etat, fichier)));
+    }
+
+    // Condition d'affichage
+    if (!verrou && c.type !== 'info') {
+      const avant = brouillon.etapes.slice(0, ie + 1).flatMap((et, k) => k < ie ? et.champs : et.champs.slice(0, ic))
+        .filter(x => x.type === 'radio' && (x.options || []).length);
+      if (avant.length || c.si) {
+        const selChamp = el('select', {}, el('option', { value: '' }, 'Toujours'),
+          avant.map(x => el('option', { value: x.id, selected: c.si?.champ === x.id }, 'Seulement si : ' + x.label)));
+        const source = avant.find(x => x.id === c.si?.champ);
+        const selVal = source ? el('select', {}, source.options.map(o => el('option', { value: o, selected: c.si.egal === o }, o))) : null;
+        selChamp.addEventListener('change', () => {
+          const s = avant.find(x => x.id === selChamp.value);
+          if (s) c.si = { champ: s.id, egal: s.options[0] }; else delete c.si;
+          marquer(); editeur();
+        });
+        selVal?.addEventListener('change', () => { c.si.egal = selVal.value; marquer(); editeur(); });
+        corps.append(el('div', { class: 'ed-champ' }, el('label', {}, 'Afficher cette question'),
+          el('div', { class: 'ed-ligne ed-cond' }, selChamp, selVal ? el('span', { class: 'aide' }, 'la réponse est') : null, selVal)));
+      }
+    }
+
+    // Déplacer / supprimer
+    const selEtape = el('select', {}, brouillon.etapes.map((et, k) => el('option', { value: k, selected: k === ie }, `Étape ${k + 1} : ${et.titre}`)));
+    selEtape.addEventListener('change', () => {
+      const k = +selEtape.value; if (k === ie) return;
+      e.champs.splice(ic, 1); brouillon.etapes[k].champs.push(c);
+      if (c.si) delete c.si;
+      marquer(); editeur();
+    });
+    corps.append(el('div', { class: 'ed-ligne ed-bas' },
+      el('button', { class: 'mini', type: 'button', title: 'Monter', disabled: ic === 0, onclick: () => deplacer(e.champs, ic, -1) }, '↑'),
+      el('button', { class: 'mini', type: 'button', title: 'Descendre', disabled: ic === e.champs.length - 1, onclick: () => deplacer(e.champs, ic, 1) }, '↓'),
+      selEtape,
+      el('button', { class: 'btn danger', type: 'button', disabled: !!verrou, title: verrou ? 'Cette question est indispensable' : '',
+        onclick: () => {
+          if (!confirm('Supprimer cette question ? Les réponses déjà reçues restent visibles dans les inscriptions.')) return;
+          e.champs.splice(ic, 1); nettoyerConditions(c.id); ouverts.delete(c.id); marquer(); editeur();
+        } }, 'Supprimer')));
+    if (verrou) corps.append(el('p', { class: 'aide' }, '🔒 Cette question sert à identifier le dossier : tu peux changer son texte, mais pas la supprimer.'));
+    bloc.append(corps);
+    return bloc;
+  }
+
+  let barre = null;
+  function barreEnregistrer() {
+    const etat = el('span', { class: 'ed-etat' });
+    const annuler = el('button', { class: 'btn sec', type: 'button', onclick: () => {
+      if (!confirm('Annuler toutes les modifications non enregistrées ?')) return;
+      brouillon = JSON.parse(JSON.stringify(FORMULAIRE)); modifie = false; editeur();
+    } }, 'Annuler');
+    const publier = el('button', { class: 'btn', type: 'button', onclick: enregistrerFormulaire }, 'Enregistrer et publier');
+    barre = { etat, annuler, publier };
+    return el('div', { class: 'ed-barre' }, el('div', { class: 'dedans' }, etat, annuler, publier));
+  }
+  function majBarre(msg) {
+    if (!barre) return;
+    barre.etat.textContent = msg || (modifie ? '● Modifications non enregistrées' : '✓ À jour');
+    barre.etat.classList.toggle('modifie', modifie && !msg);
+    barre.annuler.disabled = !modifie; barre.publier.disabled = !modifie;
+  }
+  function verifierBrouillon() {
+    const f = brouillon;
+    if (!f.session) return 'Le nom de la session est vide.';
+    for (const [k, e] of f.etapes.entries()) {
+      if (!e.titre.trim()) return `L'étape ${k + 1} n'a pas de titre.`;
+      for (const c of e.champs) {
+        if (c.type !== 'info' && !(c.label || '').trim()) return `Une question de l'étape « ${e.titre} » n'a pas de texte.`;
+        if (['radio', 'checkbox'].includes(c.type) && !(c.options || []).length) return `La question « ${c.label} » n'a aucun choix.`;
+        if (c.si) {
+          const s = tousLesChamps().find(x => x.id === c.si.champ);
+          if (!s || !(s.options || []).includes(c.si.egal)) delete c.si;
+        }
+      }
+    }
+    return null;
+  }
+  async function enregistrerFormulaire() {
+    const err = verifierBrouillon();
+    if (err) return alert(err);
+    barre.publier.disabled = true; majBarre('Enregistrement…');
+    try {
+      await api('enregistrer_formulaire', { formulaire: brouillon });
+      appliquerFormulaire(JSON.parse(JSON.stringify(brouillon)));
+      modifie = false; majBarre('✓ Publié ! Les parents voient la nouvelle version.');
+      filtres.session = SESSION;
+    } catch (e) { majBarre(); alert('Enregistrement impossible : ' + e.message); }
   }
 
   // Retour à la liste (bouton de la fiche ou bouton retour du téléphone)

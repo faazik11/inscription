@@ -120,7 +120,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="formulaire.js"></script>
 <script>
-(() => {
+(async () => {
+  document.getElementById('app').innerHTML = '<p class="brouillon" style="margin-top:30px">Chargement…</p>';
+  await chargerFormulaire();
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
   const CLE_BROUILLON = 'centre_brouillon_' + SESSION;
   const MAX_FICHIER = 10 * 1024 * 1024;
@@ -192,6 +194,7 @@
       ta.value = valeurs[c.id] || '';
       bloc.append(el('label', { class: 'titre', for: 'f-' + c.id }, c.label, etoile), ta);
     } else if (c.type === 'radio') {
+      c.options = c.options || [];
       const court = c.options.every(o => o.length < 14);
       bloc.append(el('div', { class: 'titre' }, c.label, etoile),
         el('div', { class: court ? 'choix-ligne' : '' }, c.options.map(o =>
@@ -204,7 +207,7 @@
       const grille = el('div', { class: 'grille-cases' });
       const sync = () => { maj([...sel]); autreTxt.hidden = !sel.has('Autre');
         grille.querySelectorAll('input').forEach(i => i.checked = sel.has(i.value)); };
-      const opts = c.autre ? [...c.options, 'Autre'] : c.options;
+      const opts = c.autre ? [...(c.options || []), 'Autre'] : (c.options || []);
       opts.forEach(o => grille.append(el('label', { class: 'choix' },
         el('input', { type: 'checkbox', value: o, checked: sel.has(o), onchange: e => {
           if (e.target.checked) { sel.add(o); if (o === 'Aucune') [...sel].forEach(x => x !== 'Aucune' && sel.delete(x)); else sel.delete('Aucune'); }
@@ -316,7 +319,7 @@
       const bloc = app.querySelector(`[data-id="${c.id}"]`);
       const v = valeurs[c.id];
       let msg = null;
-      if (c.type === 'signature') { if (signature.vide) msg = 'Merci de signer.'; }
+      if (c.type === 'signature') { if (obligatoire(c) && (!signature || signature.vide)) msg = 'Merci de signer.'; }
       else if (c.type === 'file') { if (obligatoire(c) && !fichiers[c.id]) msg = 'Ce document est obligatoire.'; }
       else if (c.type === 'checkbox') {
         if (obligatoire(c) && !(Array.isArray(v) && v.length)) msg = 'Cochez au moins une case.';
@@ -365,7 +368,8 @@
     const id = uuid();
     try {
       const chemins = {};
-      const aEnvoyer = [['signature', await signaturePng(), 'image/png', 'png'],
+      const champSig = CHAMPS.find(c => c.type === 'signature' && visible(c));
+      const aEnvoyer = [...(champSig && signature && !signature.vide ? [[champSig.id, await signaturePng(), 'image/png', 'png']] : []),
         ...CHAMPS.filter(c => c.type === 'file' && fichiers[c.id]).map(c => [c.id, fichiers[c.id], 'application/pdf', 'pdf'])];
       let i = 0;
       for (const [cle, blob, type, ext] of aEnvoyer) {
@@ -401,8 +405,8 @@
       el('div', { class: 'grand' }, '🎉'),
       el('h2', {}, 'Inscription envoyée !'),
       el('p', {}, `Merci ! Le dossier de ${data.enfant_nom} a bien été reçu.`),
-      el('div', { class: 'alerte' }, '💳 ' + PAIEMENT.texte),
-      el('img', { class: 'info-image', src: PAIEMENT.image, alt: 'RIB', onerror: e => e.target.remove() }),
+      PAIEMENT.texte ? el('div', { class: 'alerte' }, '💳 ' + PAIEMENT.texte) : null,
+      PAIEMENT.image ? el('img', { class: 'info-image', src: PAIEMENT.image, alt: 'RIB', onerror: e => e.target.remove() }) : null,
       el('p', { class: 'contact' }, '📞 Une question ? ', el('a', { href: 'tel:' + PRESENTATION.telephone.replace(/\s/g, '') }, PRESENTATION.telephone)),
       el('button', { class: 'btn btn-secondaire btn-large', type: 'button', onclick: () => location.reload() }, 'Inscrire un autre enfant')
     ));
