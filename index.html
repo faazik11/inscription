@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inscription – Centre de Loisirs</title>
+<meta name="theme-color" content="#1f3b57">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --encre:#1f3b57; --encre-2:#3d5a78; --fond:#fbf6ee; --carte:#ffffff;
+    --soleil:#f6a623; --soleil-2:#fff1d6; --corail:#ef6f53; --menthe:#2fa58f; --menthe-2:#e2f4ef;
+    --ligne:#eadfcd; --gris:#7b8796; --erreur:#d64545; --rayon:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:'Nunito',system-ui,-apple-system,sans-serif;background:var(--fond);color:var(--encre);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .page{max-width:680px;margin:0 auto;padding:0 16px 120px}
+
+  /* En-tête */
+  .hero{position:relative;overflow:hidden;background:var(--encre);color:#fff;padding:36px 20px 64px;text-align:center}
+  .hero h1{margin:0;font-size:clamp(26px,6vw,36px);font-weight:900;letter-spacing:-.5px;line-height:1.15}
+  .hero p{margin:8px 0 0;font-weight:700;color:var(--soleil);font-size:18px}
+  .hero .bulles span{position:absolute;border-radius:50%;opacity:.16}
+  .hero .bulles span:nth-child(1){width:140px;height:140px;background:var(--soleil);top:-40px;left:-30px}
+  .hero .bulles span:nth-child(2){width:90px;height:90px;background:var(--corail);bottom:-20px;right:12%}
+  .hero .bulles span:nth-child(3){width:60px;height:60px;background:var(--menthe);top:30%;right:-10px}
+
+  .carte{background:var(--carte);border-radius:var(--rayon);padding:22px 20px;box-shadow:0 1px 0 var(--ligne),0 8px 24px -16px rgba(31,59,87,.25);margin-top:16px}
+  .remonte{margin-top:-40px;position:relative}
+  h2{font-size:21px;font-weight:900;margin:0 0 4px}
+  h3{font-size:16px;font-weight:800;margin:20px 0 8px}
+  .liste-infos{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+  .liste-infos li{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;background:var(--fond);border-radius:12px;font-weight:600}
+  .liste-infos .ico{font-size:20px;line-height:1.2;flex:none}
+  .alerte{background:var(--soleil-2);border-left:4px solid var(--soleil);padding:12px 14px;border-radius:10px;margin-top:16px;font-weight:600}
+  .alerte div+div{margin-top:4px}
+  .contact{margin-top:14px;color:var(--encre-2)}
+  .contact a{color:var(--encre);font-weight:800}
+
+  /* Progression */
+  .progression{position:sticky;top:0;z-index:5;background:var(--fond);padding:12px 0 8px;margin-top:8px}
+  .barre{height:8px;background:var(--ligne);border-radius:99px;overflow:hidden}
+  .barre i{display:block;height:100%;background:linear-gradient(90deg,var(--soleil),var(--corail));border-radius:99px;transition:width .35s ease}
+  .etape-info{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--gris);margin-top:6px}
+
+  /* Champs */
+  .champ{margin-top:18px}
+  .champ[hidden]{display:none}
+  .champ>label.titre,.champ>.titre{display:block;font-weight:800;margin-bottom:6px}
+  .req{color:var(--corail)}
+  input[type=text],input[type=tel],input[type=email],input[type=date],textarea{
+    width:100%;font:inherit;color:inherit;padding:12px 14px;border:2px solid var(--ligne);border-radius:12px;background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}
+  textarea{min-height:88px;resize:vertical}
+  input:focus,textarea:focus{border-color:var(--soleil);box-shadow:0 0 0 4px var(--soleil-2)}
+  .choix{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border:2px solid var(--ligne);border-radius:12px;margin-top:8px;cursor:pointer;background:#fff;font-weight:600;transition:border-color .15s,background .15s}
+  .choix:has(input:checked){border-color:var(--menthe);background:var(--menthe-2)}
+  .choix input{margin-top:4px;accent-color:var(--menthe);width:18px;height:18px;flex:none}
+  .choix-ligne{display:flex;gap:10px;flex-wrap:wrap}
+  .choix-ligne .choix{flex:1 1 120px}
+  .grille-cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 10px}
+  .autre-texte{margin-top:8px}
+  .consent{font-weight:600;font-size:15px;line-height:1.45}
+
+  .fichier{display:flex;align-items:center;gap:12px;padding:14px;border:2px dashed var(--ligne);border-radius:12px;background:#fff;cursor:pointer}
+  .fichier:hover{border-color:var(--soleil)}
+  .fichier.ok{border-style:solid;border-color:var(--menthe);background:var(--menthe-2)}
+  .fichier .ico{font-size:26px}
+  .fichier .nom{font-weight:700;word-break:break-word}
+  .fichier .aide{font-size:13px;color:var(--gris)}
+  .fichier input{display:none}
+
+  .signature-zone{position:relative;border:2px solid var(--ligne);border-radius:12px;background:#fff;overflow:hidden}
+  .signature-zone canvas{display:block;width:100%;height:180px;touch-action:none;cursor:crosshair}
+  .signature-zone .indice{position:absolute;inset:auto 0 12px;text-align:center;color:#c9bfae;font-weight:700;pointer-events:none}
+  .signature-zone .ligne-sig{position:absolute;left:24px;right:24px;bottom:40px;border-bottom:2px dashed #eee3d2;pointer-events:none}
+  .lien{background:none;border:0;color:var(--encre-2);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:6px 0;margin-top:4px}
+
+  .erreur-msg{color:var(--erreur);font-size:14px;font-weight:700;margin-top:6px}
+  .champ.invalide input[type=text],.champ.invalide input[type=tel],.champ.invalide input[type=email],.champ.invalide input[type=date],.champ.invalide textarea,.champ.invalide .signature-zone,.champ.invalide .fichier{border-color:var(--erreur)}
+
+  /* Boutons */
+  .nav{position:fixed;left:0;right:0;bottom:0;background:rgba(251,246,238,.94);backdrop-filter:blur(8px);border-top:1px solid var(--ligne);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:10}
+  .nav .dedans{max-width:680px;margin:0 auto;display:flex;gap:10px}
+  .btn{font:inherit;font-weight:800;border:0;border-radius:14px;padding:14px 18px;cursor:pointer;transition:transform .1s,opacity .15s}
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn-principal{background:var(--corail);color:#fff;flex:1;box-shadow:0 6px 16px -8px var(--corail)}
+  .btn-secondaire{background:#fff;color:var(--encre);border:2px solid var(--ligne)}
+  .btn-large{width:100%;margin-top:20px;font-size:17px}
+
+  .brouillon{font-size:13px;color:var(--gris);text-align:center;margin-top:10px}
+  .ecran-fin{text-align:center;padding:36px 22px}
+  .ecran-fin .grand{font-size:64px;line-height:1}
+  .ecran-fin h2{margin-top:12px;font-size:26px}
+  .envoi-etat{margin-top:12px;font-weight:700;color:var(--encre-2);text-align:center}
+  .ferme{text-align:center}
+  .info-texte{font-weight:600;margin:0}
+  .info-image{display:block;width:100%;height:auto;border-radius:12px;border:2px solid var(--ligne);margin-top:12px;background:#fff}
+  .pied{text-align:center;margin-top:28px}
+  .pied a{color:var(--gris);font-size:13px;font-weight:700;text-decoration:none;padding:6px 10px;border-radius:8px}
+  .pied a:hover{background:var(--ligne)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="bulles"><span></span><span></span><span></span></div>
+  <h1 id="titre"></h1>
+  <p id="sous-titre"></p>
+</header>
+
+<main class="page" id="app"></main>
+<nav class="nav" id="nav" hidden><div class="dedans">
+  <button class="btn btn-secondaire" id="btn-prec" type="button">← Retour</button>
+  <button class="btn btn-principal" id="btn-suiv" type="button">Suivant →</button>
+</div></nav>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="formulaire.js"></script>
+<script>
+(() => {
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+  const CLE_BROUILLON = 'centre_brouillon_' + SESSION;
+  const MAX_FICHIER = 10 * 1024 * 1024;
+  const app = document.getElementById('app');
+  const nav = document.getElementById('nav');
+  const btnPrec = document.getElementById('btn-prec');
+  const btnSuiv = document.getElementById('btn-suiv');
+
+  document.getElementById('titre').textContent = PRESENTATION.titre;
+  document.getElementById('sous-titre').textContent = PRESENTATION.sousTitre;
+
+  let etape = -1;               // -1 = présentation
+  let valeurs = {};
+  const fichiers = {};          // id -> File
+  let signature = null;         // { canvas, vide }
+
+  try { valeurs = JSON.parse(localStorage.getItem(CLE_BROUILLON)) || {}; } catch (e) { valeurs = {}; }
+  const sauver = () => { try { localStorage.setItem(CLE_BROUILLON, JSON.stringify(valeurs)); } catch (e) {} };
+
+  const el = (tag, attrs = {}, ...enfants) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') n.className = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+    }
+    for (const e of enfants.flat()) if (e != null) n.append(e.nodeType ? e : document.createTextNode(e));
+    return n;
+  };
+
+  const visible = c => !c.si || valeurs[c.si.champ] === c.si.egal;
+  const obligatoire = c => c.req || !!c.si;
+
+  // ---------- Présentation ----------
+  function ecranPresentation() {
+    nav.hidden = true;
+    app.replaceChildren(
+      el('section', { class: 'carte remonte' },
+        el('h2', {}, 'Les infos pratiques'),
+        el('ul', { class: 'liste-infos' }, PRESENTATION.infos.map(([i, t]) => el('li', {}, el('span', { class: 'ico' }, i), t))),
+        el('h3', {}, '🎯 Au programme'),
+        el('ul', { class: 'liste-infos' }, PRESENTATION.programme.map(([i, t]) => el('li', {}, el('span', { class: 'ico' }, i), t))),
+        el('p', {}, PRESENTATION.texte),
+        el('div', { class: 'alerte' }, PRESENTATION.avertissements.map(a => el('div', {}, '⚠️ ' + a))),
+        el('p', { class: 'contact' }, '📞 Une question ? ', el('a', { href: 'tel:' + PRESENTATION.telephone.replace(/\s/g, '') }, PRESENTATION.telephone)),
+        INSCRIPTIONS_OUVERTES
+          ? el('button', { class: 'btn btn-principal btn-large', type: 'button', onclick: () => allerA(0) },
+              Object.keys(valeurs).length ? "Reprendre l'inscription" : "Commencer l'inscription")
+          : el('p', { class: 'alerte ferme' }, 'Les inscriptions sont fermées pour cette session.'),
+        Object.keys(valeurs).length && INSCRIPTIONS_OUVERTES ? el('p', { class: 'brouillon' }, 'Vos réponses précédentes ont été gardées sur cet appareil.') : null
+      ),
+      el('div', { class: 'pied' }, el('a', { href: 'admin.html' }, '🔒 Admin'))
+    );
+  }
+
+  // ---------- Champs ----------
+  function champ(c) {
+    const bloc = el('div', { class: 'champ', 'data-id': c.id });
+    const etoile = obligatoire(c) ? el('span', { class: 'req' }, ' *') : null;
+    const maj = v => { valeurs[c.id] = v; sauver(); majVisibilite(); bloc.classList.remove('invalide'); bloc.querySelector('.erreur-msg')?.remove(); };
+
+    if (['text', 'tel', 'email', 'date'].includes(c.type)) {
+      const inp = el('input', { type: c.type, id: 'f-' + c.id, value: valeurs[c.id] || '',
+        autocomplete: c.type === 'email' ? 'email' : c.type === 'tel' ? 'tel' : 'off',
+        inputmode: c.type === 'tel' ? 'tel' : null, oninput: e => maj(e.target.value.trimStart()) });
+      bloc.append(el('label', { class: 'titre', for: 'f-' + c.id }, c.label, etoile), inp);
+    } else if (c.type === 'textarea') {
+      const ta = el('textarea', { id: 'f-' + c.id, oninput: e => maj(e.target.value) });
+      ta.value = valeurs[c.id] || '';
+      bloc.append(el('label', { class: 'titre', for: 'f-' + c.id }, c.label, etoile), ta);
+    } else if (c.type === 'radio') {
+      const court = c.options.every(o => o.length < 14);
+      bloc.append(el('div', { class: 'titre' }, c.label, etoile),
+        el('div', { class: court ? 'choix-ligne' : '' }, c.options.map(o =>
+          el('label', { class: 'choix' },
+            el('input', { type: 'radio', name: 'f-' + c.id, value: o, checked: valeurs[c.id] === o, onchange: () => maj(o) }), o))));
+    } else if (c.type === 'checkbox') {
+      const sel = new Set(Array.isArray(valeurs[c.id]) ? valeurs[c.id] : []);
+      const autreTxt = el('input', { type: 'text', class: 'autre-texte', placeholder: 'Précisez…', value: valeurs[c.id + '_autre'] || '',
+        oninput: e => { valeurs[c.id + '_autre'] = e.target.value; sauver(); } });
+      const grille = el('div', { class: 'grille-cases' });
+      const sync = () => { maj([...sel]); autreTxt.hidden = !sel.has('Autre');
+        grille.querySelectorAll('input').forEach(i => i.checked = sel.has(i.value)); };
+      const opts = c.autre ? [...c.options, 'Autre'] : c.options;
+      opts.forEach(o => grille.append(el('label', { class: 'choix' },
+        el('input', { type: 'checkbox', value: o, checked: sel.has(o), onchange: e => {
+          if (e.target.checked) { sel.add(o); if (o === 'Aucune') [...sel].forEach(x => x !== 'Aucune' && sel.delete(x)); else sel.delete('Aucune'); }
+          else sel.delete(o);
+          sync();
+        } }), o)));
+      bloc.append(el('div', { class: 'titre' }, c.label, etoile), grille, autreTxt);
+      autreTxt.hidden = !sel.has('Autre');
+    } else if (c.type === 'consent') {
+      bloc.append(el('label', { class: 'choix consent' },
+        el('input', { type: 'checkbox', checked: valeurs[c.id] === true, onchange: e => maj(e.target.checked) }),
+        el('span', {}, c.label, etoile)));
+    } else if (c.type === 'file') {
+      const nom = el('div', { class: 'nom' }), aide = el('div', { class: 'aide' });
+      const zone = el('label', { class: 'fichier' }, el('span', { class: 'ico' }, '📄'), el('div', {}, nom, aide));
+      const majZone = () => {
+        const f = fichiers[c.id];
+        zone.classList.toggle('ok', !!f);
+        nom.textContent = f ? f.name : 'Choisir un fichier PDF';
+        aide.textContent = f ? `${f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + ' Ko' : (f.size / 1048576).toFixed(1) + ' Mo'} · toucher pour changer` : 'PDF uniquement · 10 Mo maximum';
+        zone.querySelector('.ico').textContent = f ? '✅' : '📄';
+      };
+      const inp = el('input', { type: 'file', accept: 'application/pdf,.pdf', onchange: e => {
+        const f = e.target.files[0]; e.target.value = '';
+        if (!f) return;
+        const estPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+        if (!estPdf) return erreur(bloc, 'Ce fichier n’est pas un PDF. Seuls les PDF sont acceptés.');
+        if (f.size > MAX_FICHIER) return erreur(bloc, 'Ce fichier dépasse 10 Mo.');
+        fichiers[c.id] = f; majZone(); maj(f.name);
+      } });
+      zone.append(inp); majZone();
+      bloc.append(el('div', { class: 'titre' }, c.label, etoile), zone);
+    } else if (c.type === 'info') {
+      if (c.texte) bloc.append(el('p', { class: 'info-texte' }, c.texte));
+      if (c.image) bloc.append(el('img', { class: 'info-image', src: c.image, alt: 'RIB',
+        onerror: e => e.target.replaceWith(el('p', { class: 'alerte' }, 'Le RIB vous sera communiqué par téléphone au ' + PRESENTATION.telephone + '.')) }));
+    } else if (c.type === 'signature') {
+      bloc.append(el('div', { class: 'titre' }, c.label, etoile), zoneSignature(() => { bloc.classList.remove('invalide'); bloc.querySelector('.erreur-msg')?.remove(); }));
+    }
+    if (c.si) bloc.hidden = !visible(c);
+    return bloc;
+  }
+
+  function zoneSignature(onTrace) {
+    const canvas = el('canvas');
+    const indice = el('div', { class: 'indice' }, 'Signez ici avec le doigt ou la souris');
+    const zone = el('div', { class: 'signature-zone' }, el('div', { class: 'ligne-sig' }), canvas, indice);
+    const ancien = signature;
+    signature = { canvas, vide: true };
+    let ctx, dessine = false, dernier = null;
+    const init = () => {
+      const r = canvas.getBoundingClientRect(), dpr = Math.max(1, window.devicePixelRatio || 1);
+      if (!r.width) return;
+      canvas.width = r.width * dpr; canvas.height = r.height * dpr;
+      ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+      ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#13263a';
+      if (ancien && !ancien.vide) { ctx.drawImage(ancien.canvas, 0, 0, r.width, r.height); signature.vide = false; indice.hidden = true; }
+    };
+    requestAnimationFrame(init);
+    const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    canvas.addEventListener('pointerdown', e => { if (!ctx) init(); dessine = true; dernier = pos(e); canvas.setPointerCapture(e.pointerId);
+      ctx.beginPath(); ctx.arc(dernier.x, dernier.y, 1.2, 0, Math.PI * 2); ctx.fillStyle = '#13263a'; ctx.fill(); });
+    canvas.addEventListener('pointermove', e => { if (!dessine) return; const p = pos(e);
+      ctx.beginPath(); ctx.moveTo(dernier.x, dernier.y); ctx.lineTo(p.x, p.y); ctx.stroke(); dernier = p;
+      if (signature.vide) { signature.vide = false; indice.hidden = true; onTrace(); } });
+    const fin = () => { dessine = false; };
+    canvas.addEventListener('pointerup', fin); canvas.addEventListener('pointercancel', fin);
+    const effacer = el('button', { type: 'button', class: 'lien', onclick: () => {
+      const r = canvas.getBoundingClientRect(); ctx && ctx.clearRect(0, 0, r.width, r.height); signature.vide = true; indice.hidden = false; } }, 'Effacer la signature');
+    return el('div', {}, zone, effacer);
+  }
+
+  function erreur(bloc, msg) {
+    bloc.classList.add('invalide');
+    bloc.querySelector('.erreur-msg')?.remove();
+    bloc.append(el('div', { class: 'erreur-msg', role: 'alert' }, msg));
+    return false;
+  }
+
+  function majVisibilite() {
+    ETAPES[etape]?.champs.forEach(c => {
+      if (!c.si) return;
+      const b = app.querySelector(`[data-id="${c.id}"]`);
+      if (b) b.hidden = !visible(c);
+    });
+  }
+
+  // ---------- Étapes ----------
+  function ecranEtape() {
+    nav.hidden = false;
+    const e = ETAPES[etape];
+    const pct = Math.round(((etape + 1) / ETAPES.length) * 100);
+    app.replaceChildren(
+      el('div', { class: 'progression' },
+        el('div', { class: 'barre' }, el('i', { style: `width:${pct}%` })),
+        el('div', { class: 'etape-info' }, el('span', {}, `Étape ${etape + 1} sur ${ETAPES.length}`), el('span', {}, e.titre))),
+      el('section', { class: 'carte' }, el('h2', {}, e.titre), e.champs.map(champ),
+        el('p', { class: 'brouillon' }, '* champs obligatoires'))
+    );
+    btnPrec.textContent = '← Retour';
+    btnSuiv.textContent = etape === ETAPES.length - 1 ? 'Envoyer l’inscription ✓' : 'Suivant →';
+    btnSuiv.disabled = false; btnPrec.disabled = false;
+  }
+
+  function valider() {
+    let premier = null;
+    for (const c of ETAPES[etape].champs) {
+      if (!visible(c)) continue;
+      const bloc = app.querySelector(`[data-id="${c.id}"]`);
+      const v = valeurs[c.id];
+      let msg = null;
+      if (c.type === 'signature') { if (signature.vide) msg = 'Merci de signer.'; }
+      else if (c.type === 'file') { if (obligatoire(c) && !fichiers[c.id]) msg = 'Ce document est obligatoire.'; }
+      else if (c.type === 'checkbox') {
+        if (obligatoire(c) && !(Array.isArray(v) && v.length)) msg = 'Cochez au moins une case.';
+        else if (v?.includes('Autre') && !(valeurs[c.id + '_autre'] || '').trim()) msg = 'Précisez « Autre ».';
+      }
+      else if (c.type === 'consent') { if (obligatoire(c) && v !== true) msg = 'Cette case doit être cochée.'; }
+      else if (obligatoire(c) && !String(v || '').trim()) msg = 'Ce champ est obligatoire.';
+      else if (v && c.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim())) msg = 'Adresse e-mail invalide.';
+      else if (v && c.type === 'tel' && (v.replace(/\D/g, '').length < 10)) msg = 'Numéro de téléphone incomplet.';
+      else if (v && c.id === 'num_secu' && ![13, 15].includes(v.replace(/\s/g, '').length)) msg = 'Le numéro de sécurité sociale doit comporter 13 ou 15 caractères.';
+      else if (v && c.type === 'date') { const a = new Date(v).getFullYear(); if (!(a > 2000 && a <= new Date().getFullYear())) msg = 'Date invalide.'; }
+      if (msg) { erreur(bloc, msg); premier ??= bloc; }
+    }
+    if (premier) premier.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return !premier;
+  }
+
+  function allerA(n) {
+    etape = n;
+    if (etape < 0) ecranPresentation(); else ecranEtape();
+    window.scrollTo({ top: etape < 0 ? 0 : document.querySelector('.hero').offsetHeight - 8, behavior: 'smooth' });
+  }
+
+  btnPrec.addEventListener('click', () => allerA(etape - 1));
+  btnSuiv.addEventListener('click', () => {
+    if (!valider()) return;
+    if (etape < ETAPES.length - 1) allerA(etape + 1); else envoyer();
+  });
+
+  // ---------- Envoi ----------
+  const uuid = () => crypto.randomUUID ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16); });
+
+  function signaturePng() {
+    // Signature sur fond blanc pour qu'elle reste lisible partout
+    const src = signature.canvas, out = document.createElement('canvas');
+    out.width = src.width; out.height = src.height;
+    const c = out.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, out.width, out.height); c.drawImage(src, 0, 0);
+    return new Promise(res => out.toBlob(res, 'image/png'));
+  }
+
+  async function envoyer() {
+    const etat = el('p', { class: 'envoi-etat' });
+    app.querySelector('.carte').append(etat);
+    btnSuiv.disabled = true; btnPrec.disabled = true;
+    const id = uuid();
+    try {
+      const chemins = {};
+      const aEnvoyer = [['signature', await signaturePng(), 'image/png', 'png'],
+        ...CHAMPS.filter(c => c.type === 'file' && fichiers[c.id]).map(c => [c.id, fichiers[c.id], 'application/pdf', 'pdf'])];
+      let i = 0;
+      for (const [cle, blob, type, ext] of aEnvoyer) {
+        etat.textContent = `Envoi des documents… (${++i}/${aEnvoyer.length})`;
+        const chemin = `${id}/${cle}.${ext}`;
+        const { error } = await sb.storage.from(BUCKET).upload(chemin, blob, { contentType: type, upsert: false });
+        if (error) throw new Error('Envoi du document « ' + cle + ' » impossible : ' + error.message);
+        chemins[cle] = chemin;
+      }
+      etat.textContent = 'Enregistrement de l’inscription…';
+      const data = {};
+      for (const c of CHAMPS) {
+        if (c.type === 'file' || c.type === 'signature' || !visible(c)) continue;
+        if (valeurs[c.id] !== undefined) data[c.id] = valeurs[c.id];
+        if (c.autre && valeurs[c.id]?.includes('Autre')) data[c.id + '_autre'] = valeurs[c.id + '_autre'] || '';
+      }
+      data.declaration_texte = TEXTE_DECLARATION();
+      data.envoye_le = new Date().toISOString();
+      const { error } = await sb.rpc('centre_inscrire', { p_id: id, p_session: SESSION, p_data: data, p_fichiers: chemins });
+      if (error) throw new Error(error.message);
+      try { localStorage.removeItem(CLE_BROUILLON); } catch (e) {}
+      ecranFin(data);
+    } catch (e) {
+      etat.textContent = '';
+      erreur(app.querySelector('.carte'), 'Oups, l’envoi n’a pas abouti : ' + e.message + '. Vérifiez votre connexion et réessayez.');
+      btnSuiv.disabled = false; btnPrec.disabled = false;
+    }
+  }
+
+  function ecranFin(data) {
+    nav.hidden = true;
+    app.replaceChildren(el('section', { class: 'carte remonte ecran-fin' },
+      el('div', { class: 'grand' }, '🎉'),
+      el('h2', {}, 'Inscription envoyée !'),
+      el('p', {}, `Merci ! Le dossier de ${data.enfant_nom} a bien été reçu.`),
+      el('div', { class: 'alerte' }, '💳 ' + PAIEMENT.texte),
+      el('img', { class: 'info-image', src: PAIEMENT.image, alt: 'RIB', onerror: e => e.target.remove() }),
+      el('p', { class: 'contact' }, '📞 Une question ? ', el('a', { href: 'tel:' + PRESENTATION.telephone.replace(/\s/g, '') }, PRESENTATION.telephone)),
+      el('button', { class: 'btn btn-secondaire btn-large', type: 'button', onclick: () => location.reload() }, 'Inscrire un autre enfant')
+    ));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  ecranPresentation();
+})();
+</script>
+</body>
+</html>
