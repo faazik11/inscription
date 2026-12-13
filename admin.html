@@ -13,6 +13,7 @@
   body{margin:0;font-family:'Nunito',system-ui,sans-serif;background:var(--fond);color:var(--encre);font-size:15px;line-height:1.45}
   header{background:var(--encre);color:#fff;padding:16px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
   header h1{margin:0;font-size:20px;font-weight:900;flex:1}
+  #qui{display:flex;gap:8px;flex-wrap:wrap}
   header button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}
   main{max-width:1100px;margin:0 auto;padding:16px}
   .carte{background:var(--carte);border-radius:16px;padding:18px;box-shadow:0 1px 0 var(--ligne)}
@@ -33,7 +34,13 @@
   .stat b{display:block;font-size:26px;font-weight:900;line-height:1.1}
   .stat span{color:var(--gris);font-weight:700;font-size:13px}
   .grille{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:14px;align-items:start}
-  @media (max-width:820px){.grille{grid-template-columns:1fr}.detail-vide{display:none}}
+  .retour-mobile{display:none}
+  @media (max-width:820px){
+    .grille{grid-template-columns:1fr}.detail-vide{display:none}
+    .grille.fiche-ouverte .liste,.fiche-ouverte-page .stats,.fiche-ouverte-page .barre-outils{display:none}
+    .detail{position:static;max-height:none;overflow:visible}
+    .retour-mobile{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;background:none;border:0;font:inherit;font-weight:800;color:var(--encre);padding:6px 0;cursor:pointer;font-size:16px}
+  }
   .liste{display:grid;gap:8px}
   .ligne{background:#fff;border-radius:14px;padding:12px 14px;cursor:pointer;border:2px solid transparent;display:flex;gap:10px;align-items:center}
   .ligne:hover{border-color:var(--ligne)}
@@ -197,7 +204,7 @@
       el('div', { class: 'barre-outils' }, selSession, selStatut, recherche,
         el('button', { class: 'btn sec', onclick: () => exporterCsv(vis) }, '⬇ Export CSV'),
         el('button', { class: 'btn sec', onclick: charger }, '↻')),
-      el('div', { class: 'grille' }, liste,
+      el('div', { class: 'grille' + (choisi ? ' fiche-ouverte' : '') }, liste,
         choisi ? detail(choisi) : el('div', { class: 'carte vide detail-vide' }, 'Sélectionne une inscription.'))
     );
   }
@@ -206,7 +213,7 @@
     const d = l.data, [st, cls] = STATUTS[l.statut];
     const alerte = d.allergies === 'Oui' || d.traitement === 'Oui' || d.antecedents === 'Oui';
     return el('div', { class: 'ligne' + (choisi?.id === l.id ? ' actif' : ''), onclick: () => { choisi = l; rendre();
-        if (innerWidth <= 820) document.querySelector('.detail')?.scrollIntoView({ behavior: 'smooth' }); } },
+        if (innerWidth <= 820) { try { history.pushState({ fiche: l.id }, ''); } catch (e) {} window.scrollTo(0, 0); } } },
       el('div', {}, el('div', { class: 'nom' }, l.enfant_nom),
         el('div', { class: 'sous' }, [age(d.enfant_naissance), dateFr(l.created_at)].filter(Boolean).join(' · '))),
       el('div', { class: 'droite' }, el('span', { class: 'badge ' + cls }, st),
@@ -248,6 +255,7 @@
     };
 
     return el('div', { class: 'carte detail' },
+      el('button', { class: 'retour-mobile', type: 'button', onclick: fermerFiche }, '← Retour à la liste'),
       el('h2', {}, l.enfant_nom),
       el('div', { style: 'color:var(--gris);font-weight:700' }, `${age(d.enfant_naissance)} · inscrit le ${dateFr(l.created_at)} · ${l.session}`),
       el('div', { class: 'gestion' },
@@ -284,6 +292,15 @@
       download: `inscriptions-${(filtres.session || 'toutes').replace(/\s+/g, '-')}.csv` });
     document.body.append(a); a.click(); a.remove();
   }
+
+  // Retour à la liste (bouton de la fiche ou bouton retour du téléphone)
+  function fermerFiche() {
+    if (history.state && history.state.fiche) history.back();
+    else { choisi = null; rendre(); }
+  }
+  window.addEventListener('popstate', () => { if (choisi) { choisi = null; rendre(); } });
+  const obs = new MutationObserver(() => document.body.classList.toggle('fiche-ouverte-page', !!choisi && innerWidth <= 820));
+  obs.observe(app, { childList: true });
 
   demarrer();
 })();
