@@ -171,7 +171,8 @@
         INSCRIPTIONS_OUVERTES
           ? el('button', { class: 'btn btn-principal btn-large', type: 'button', onclick: () => allerA(0) },
               Object.keys(valeurs).length ? "Reprendre l'inscription" : "Commencer l'inscription")
-          : el('p', { class: 'alerte ferme' }, 'Les inscriptions sont fermées pour cette session.'),
+          : el('div', { class: 'alerte ferme' }, el('div', {}, '🔒 Les inscriptions sont fermées pour cette session.'),
+              el('div', { style: 'font-weight:600;margin-top:4px' }, 'Pour toute question : ', el('a', { href: 'tel:' + PRESENTATION.telephone.replace(/\s/g, '') }, PRESENTATION.telephone))),
         Object.keys(valeurs).length && INSCRIPTIONS_OUVERTES ? el('p', { class: 'brouillon' }, 'Vos réponses précédentes ont été gardées sur cet appareil.') : null
       ),
       el('div', { class: 'pied' }, el('a', { href: 'admin.html' }, '🔒 Admin'))

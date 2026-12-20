@@ -68,6 +68,10 @@
   .case{display:flex;gap:8px;align-items:center;font-weight:800}
   .case input{width:20px;height:20px;accent-color:var(--menthe)}
   .vide{color:var(--gris);text-align:center;padding:30px}
+  .statut-insc{font-weight:800;margin-bottom:12px;padding:10px 14px;border-radius:12px}
+  .statut-insc.ouv{background:var(--menthe-2);color:#18715f}
+  .statut-insc.fer{background:#fde4e4;color:#a33}
+  .statut-insc a{color:inherit}
   .onglets{display:flex;gap:6px;margin-bottom:14px;background:#fff;padding:5px;border-radius:14px;width:max-content;max-width:100%}
   .onglet{font:inherit;font-weight:800;border:0;background:none;padding:9px 14px;border-radius:10px;cursor:pointer;color:var(--gris)}
   .onglet.actif{background:var(--encre);color:#fff}
@@ -102,6 +106,8 @@
   .ed-ligne select{width:auto;flex:1 1 180px;min-width:0;max-width:100%}
   .ed-q-corps select{max-width:100%;text-overflow:ellipsis}
   .ed-bas{margin-top:14px}
+  .ed-statut{margin-top:8px;font-weight:800;background:var(--fond);padding:8px 12px;border-radius:10px}
+  .ed-ligne input[type=datetime-local]{width:auto;flex:1 1 200px}
   .ed-cond select:first-child{flex-basis:100%}
   .ed-image{display:block;max-width:100%;max-height:220px;border:1px solid var(--ligne);border-radius:10px;margin:6px 0}
   .ed-ajout{margin-top:10px;width:100%}
@@ -242,6 +248,10 @@
     const stat = (n, t) => el('div', { class: 'stat' }, el('b', {}, n), el('span', {}, t));
     app.replaceChildren(
       onglets(),
+      el('div', { class: 'statut-insc ' + (INSCRIPTIONS_OUVERTES ? 'ouv' : 'fer') },
+        INSCRIPTIONS_OUVERTES ? '🟢 Inscriptions ouvertes' + (FORMULAIRE.fermeture ? ' jusqu’au ' + new Date(FORMULAIRE.fermeture).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '')
+          : '🔴 Inscriptions fermées', ' · ',
+        el('a', { href: '#', onclick: e => { e.preventDefault(); onglet = 'formulaire'; ouvrirEditeur(); } }, 'modifier')),
       el('div', { class: 'stats' },
         stat(dansSession.length, 'Inscriptions'),
         stat(dansSession.filter(l => l.statut === 'valide').length, 'Validées'),
@@ -389,6 +399,24 @@
     return el('label', { class: 'case ed-case' }, c, label);
   }
 
+  // Fermeture automatique à une date et une heure (heure de France)
+  function champFermeture(f) {
+    const versLocal = iso => { if (!iso) return ''; const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+    const inp = el('input', { type: 'datetime-local', value: versLocal(f.fermeture) });
+    const effacer = el('button', { class: 'btn sec', type: 'button', onclick: () => { delete f.fermeture; marquer(); editeur(); } }, 'Retirer');
+    inp.addEventListener('change', () => { if (inp.value) f.fermeture = new Date(inp.value).toISOString(); else delete f.fermeture; marquer(); editeur(); });
+    const passee = f.fermeture && Date.now() >= Date.parse(f.fermeture);
+    const etat = f.ouvert === false ? '🔴 Les inscriptions sont fermées.'
+      : passee ? '🔴 Les inscriptions sont fermées (date de fermeture passée).'
+      : f.fermeture ? '🟢 Ouvertes jusqu’au ' + new Date(f.fermeture).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' }) + '.'
+      : '🟢 Les inscriptions sont ouvertes.';
+    return el('div', { class: 'ed-champ' },
+      el('label', {}, 'Fermeture automatique (facultatif)'),
+      el('div', { class: 'ed-ligne' }, inp, f.fermeture ? effacer : null),
+      el('div', { class: 'aide' }, 'Les inscriptions se ferment toutes seules à cette date et heure.'),
+      el('div', { class: 'ed-statut' }, etat));
+  }
+
   function tousLesChamps() { return brouillon.etapes.flatMap(e => e.champs); }
   function nouvelId(base) {
     const slug = (base || 'question').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -406,7 +434,8 @@
       el('h2', {}, 'Général'),
       champEd('Nom de la session', () => f.session, v => f.session = v.trim(),
         { aide: "Les inscriptions sont rangées par session. Pour une nouvelle période, change ce nom (ex. « Février 2027 ») : les anciennes inscriptions restent consultables." }),
-      caseEd('Inscriptions ouvertes', () => f.ouvert !== false, v => f.ouvert = v),
+      caseEd('Inscriptions ouvertes', () => f.ouvert !== false, v => f.ouvert = v, { rerendre: true }),
+      champFermeture(f),
       champEd('Titre', () => p.titre, v => p.titre = v),
       champEd('Sous-titre', () => p.sousTitre, v => p.sousTitre = v),
       champEd('Infos pratiques (une par ligne, emoji au début)', () => listeVersTexte(p.infos), v => p.infos = texteVersListe(v), { multi: true, rows: 6 }),

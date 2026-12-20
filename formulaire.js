@@ -106,7 +106,7 @@ let FORMULAIRE, SESSION, INSCRIPTIONS_OUVERTES, PRESENTATION, ETAPES, CHAMPS, PA
 function appliquerFormulaire(f) {
   FORMULAIRE = f;
   SESSION = f.session;
-  INSCRIPTIONS_OUVERTES = f.ouvert !== false;
+  INSCRIPTIONS_OUVERTES = f.ouvert !== false && !(f.fermeture && Date.now() >= Date.parse(f.fermeture));
   PRESENTATION = { infos: [], programme: [], avertissements: [], texte: '', telephone: '', titre: '', sousTitre: '', ...f.presentation };
   ETAPES = f.etapes;
   CHAMPS = ETAPES.flatMap(e => e.champs);
